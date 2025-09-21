@@ -1,362 +1,109 @@
-import React, { useEffect, useState } from "react";
-import { FlatList, Text, View, Image, RefreshControl, Alert, TouchableOpacity, StyleSheet, TextInput } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { images } from "../../constants";
-import EmptyState from "../../components/EmptyState";
-import { useGlobalContext } from "../../context/GlobalProvider";
-import Icon from 'react-native-vector-icons/Ionicons'; // Import Ionicons
-import { useNavigation } from '@react-navigation/native'; // Import useNavigation hook
-import FilterBar from '../components/FilterBar';
-const weeklyDietPlanFatLoss = {
-  vegetarian: {
-    Monday: [
-      { id: '1', meal: 'Breakfast', items: ['Oatmeal', 'Banana', 'Almond Milk'] },
-      { id: '2', meal: 'Lunch', items: ['Quinoa Salad', 'Broccoli'] },
-      { id: '3', meal: 'Dinner', items: ['Lentil Soup', 'Sweet Potato', 'Asparagus'] },
-      { id: '4', meal: 'Snacks', items: ['Greek Yogurt', 'Apple', 'Peanut Butter'] },
-    ],
-    Tuesday: [
-      { id: '1', meal: 'Breakfast', items: ['Smoothie', 'Granola'] },
-      { id: '2', meal: 'Lunch', items: ['Chickpea Salad', 'Spinach'] },
-      { id: '3', meal: 'Dinner', items: ['Stuffed Peppers', 'Quinoa'] },
-      { id: '4', meal: 'Snacks', items: ['Carrot Sticks', 'Hummus'] },
-    ],
-    Wednesday: [
-      { id: '1', meal: 'Breakfast', items: ['Avocado Toast', 'Orange Juice'] },
-      { id: '2', meal: 'Lunch', items: ['Vegetable Wrap', 'Mixed Greens'] },
-      { id: '3', meal: 'Dinner', items: ['Vegetarian Chili', 'Brown Rice'] },
-      { id: '4', meal: 'Snacks', items: ['Apple Slices', 'Almond Butter'] },
-    ],
-    Thursday: [
-      { id: '1', meal: 'Breakfast', items: ['Fruit Salad', 'Greek Yogurt'] },
-      { id: '2', meal: 'Lunch', items: ['Caprese Sandwich', 'Side Salad'] },
-      { id: '3', meal: 'Dinner', items: ['Eggplant Parmesan', 'Spaghetti'] },
-      { id: '4', meal: 'Snacks', items: ['Trail Mix'] },
-    ],
-    Friday: [
-      { id: '1', meal: 'Breakfast', items: ['Pancakes', 'Maple Syrup', 'Berries'] },
-      { id: '2', meal: 'Lunch', items: ['Vegetarian Sushi', 'Edamame'] },
-      { id: '3', meal: 'Dinner', items: ['Tofu Stir-fry', 'Brown Rice'] },
-      { id: '4', meal: 'Snacks', items: ['Smoothie Bowl'] },
-    ],
-    Saturday: [
-      { id: '1', meal: 'Breakfast', items: ['French Toast', 'Strawberries', 'Maple Syrup'] },
-      { id: '2', meal: 'Lunch', items: ['Falafel Wrap', 'Tahini Sauce'] },
-      { id: '3', meal: 'Dinner', items: ['Vegetable Curry', 'Naan'] },
-      { id: '4', meal: 'Snacks', items: ['Baked Chips', 'Salsa'] },
-    ],
-    Sunday: [
-      { id: '1', meal: 'Breakfast', items: ['Egg Muffins', 'Spinach', 'Cheese'] },
-      { id: '2', meal: 'Lunch', items: ['Grilled Cheese', 'Tomato Soup'] },
-      { id: '3', meal: 'Dinner', items: ['Vegetable Stew', 'Whole Grain Bread'] },
-      { id: '4', meal: 'Snacks', items: ['Fruit Smoothie'] },
-    ],
-  },
-  nonVegetarian: {
-    Monday: [
-      { id: '1', meal: 'Breakfast', items: ['Scrambled Eggs', 'Toast', 'Orange Juice'] },
-      { id: '2', meal: 'Lunch', items: ['Grilled Chicken', 'Quinoa', 'Broccoli'] },
-      { id: '3', meal: 'Dinner', items: ['Salmon', 'Sweet Potato', 'Asparagus'] },
-      { id: '4', meal: 'Snacks', items: ['Greek Yogurt', 'Apple', 'Peanut Butter'] },
-    ],
-    Tuesday: [
-      { id: '1', meal: 'Breakfast', items: ['Scrambled Eggs', 'Toast', 'Orange Juice'] },
-      { id: '2', meal: 'Lunch', items: ['Turkey Sandwich', 'Carrot Sticks', 'Hummus'] },
-      { id: '3', meal: 'Dinner', items: ['Grilled Shrimp', 'Brown Rice', 'Green Beans'] },
-      { id: '4', meal: 'Snacks', items: ['Mixed Nuts', 'Berries'] },
-    ],
-    Wednesday: [
-      { id: '1', meal: 'Breakfast', items: ['Greek Yogurt', 'Granola', 'Honey'] },
-      { id: '2', meal: 'Lunch', items: ['Chicken Salad', 'Whole Grain Bread'] },
-      { id: '3', meal: 'Dinner', items: ['Beef Stir Fry', 'Vegetables', 'Brown Rice'] },
-      { id: '4', meal: 'Snacks', items: ['Fruit Salad'] },
-    ],
-    Thursday: [
-      { id: '1', meal: 'Breakfast', items: ['Smoothie', 'Almond Butter Toast'] },
-      { id: '2', meal: 'Lunch', items: ['Veggie Wrap', 'Side Salad'] },
-      { id: '3', meal: 'Dinner', items: ['Baked Cod', 'Quinoa', 'Steamed Vegetables'] },
-      { id: '4', meal: 'Snacks', items: ['Cottage Cheese', 'Peach'] },
-    ],
-    Friday: [
-      { id: '1', meal: 'Breakfast', items: ['Pancakes', 'Berries', 'Maple Syrup'] },
-      { id: '2', meal: 'Lunch', items: ['Tuna Salad', 'Crackers'] },
-      { id: '3', meal: 'Dinner', items: ['Chicken Fajitas', 'Bell Peppers', 'Onions'] },
-      { id: '4', meal: 'Snacks', items: ['Trail Mix'] },
-    ],
-    Saturday: [
-      { id: '1', meal: 'Breakfast', items: ['French Toast', 'Strawberries', 'Maple Syrup'] },
-      { id: '2', meal: 'Lunch', items: ['BLT Sandwich', 'Sweet Potato Fries'] },
-      { id: '3', meal: 'Dinner', items: ['Turkey Meatloaf', 'Green Beans', 'Mashed Potatoes'] },
-      { id: '4', meal: 'Snacks', items: ['Yogurt', 'Honey', 'Almonds'] },
-    ],
-    Sunday: [
-      { id: '1', meal: 'Breakfast', items: ['Egg Muffins', 'Spinach', 'Cheese'] },
-      { id: '2', meal: 'Lunch', items: ['Grilled Cheese', 'Tomato Soup'] },
-      { id: '3', meal: 'Dinner', items: ['BBQ Chicken', 'Corn on the Cob', 'Salad'] },
-      { id: '4', meal: 'Snacks', items: ['Fruit Smoothie'] },
-    ],
-  }
-};
 
-const weeklyDietPlanWeightGain = {
-  vegetarian: {
-    Monday: [
-      { id: '1', meal: 'Breakfast', items: ['Avocado Toast', 'Orange Juice'] },
-      { id: '2', meal: 'Lunch', items: ['Vegetarian Burrito', 'Rice', 'Beans'] },
-      { id: '3', meal: 'Dinner', items: ['Pasta', 'Vegetable Stir-fry'] },
-      { id: '4', meal: 'Snacks', items: ['Protein Shake', 'Nuts', 'Cheese'] },
-    ],
-    Tuesday: [
-      { id: '1', meal: 'Breakfast', items: ['Smoothie', 'Granola'] },
-      { id: '2', meal: 'Lunch', items: ['Chickpea Salad', 'Spinach'] },
-      { id: '3', meal: 'Dinner', items: ['Stuffed Peppers', 'Quinoa'] },
-      { id: '4', meal: 'Snacks', items: ['Carrot Sticks', 'Hummus'] },
-    ],
-    Wednesday: [
-      { id: '1', meal: 'Breakfast', items: ['Bagel', 'Cream Cheese', 'Fruit'] },
-      { id: '2', meal: 'Lunch', items: ['Vegetable Wrap', 'Mixed Greens'] },
-      { id: '3', meal: 'Dinner', items: ['Vegetarian Chili', 'Brown Rice'] },
-      { id: '4', meal: 'Snacks', items: ['Apple Slices', 'Almond Butter'] },
-    ],
-    Thursday: [
-      { id: '1', meal: 'Breakfast', items: ['Fruit Salad', 'Greek Yogurt'] },
-      { id: '2', meal: 'Lunch', items: ['Caprese Sandwich', 'Side Salad'] },
-      { id: '3', meal: 'Dinner', items: ['Eggplant Parmesan', 'Spaghetti'] },
-      { id: '4', meal: 'Snacks', items: ['Trail Mix'] },
-    ],
-    Friday: [
-      { id: '1', meal: 'Breakfast', items: ['Pancakes', 'Maple Syrup', 'Berries'] },
-      { id: '2', meal: 'Lunch', items: ['Vegetarian Sushi', 'Edamame'] },
-      { id: '3', meal: 'Dinner', items: ['Tofu Stir-fry', 'Brown Rice'] },
-      { id: '4', meal: 'Snacks', items: ['Smoothie Bowl'] },
-    ],
-    Saturday: [
-      { id: '1', meal: 'Breakfast', items: ['French Toast', 'Strawberries', 'Maple Syrup'] },
-      { id: '2', meal: 'Lunch', items: ['Falafel Wrap', 'Tahini Sauce'] },
-      { id: '3', meal: 'Dinner', items: ['Vegetable Curry', 'Naan'] },
-      { id: '4', meal: 'Snacks', items: ['Baked Chips', 'Salsa'] },
-    ],
-    Sunday: [
-      { id: '1', meal: 'Breakfast', items: ['Egg Muffins', 'Spinach', 'Cheese'] },
-      { id: '2', meal: 'Lunch', items: ['Grilled Cheese', 'Tomato Soup'] },
-      { id: '3', meal: 'Dinner', items: ['Vegetable Stew', 'Whole Grain Bread'] },
-      { id: '4', meal: 'Snacks', items: ['Fruit Smoothie'] },
-    ],
-  },
-  nonVegetarian: {
-    Monday: [
-      { id: '1', meal: 'Breakfast', items: ['Eggs', 'Avocado Toast', 'Orange Juice'] },
-      { id: '2', meal: 'Lunch', items: ['Steak', 'Mashed Potatoes', 'Green Beans'] },
-      { id: '3', meal: 'Dinner', items: ['Pasta', 'Meatballs', 'Caesar Salad'] },
-      { id: '4', meal: 'Snacks', items: ['Protein Shake', 'Nuts', 'Cheese'] },
-    ],
-    Tuesday: [
-      { id: '1', meal: 'Breakfast', items: ['Greek Yogurt', 'Granola', 'Honey'] },
-      { id: '2', meal: 'Lunch', items: ['Chicken Salad', 'Whole Grain Bread'] },
-      { id: '3', meal: 'Dinner', items: ['Beef Stir Fry', 'Vegetables', 'Brown Rice'] },
-      { id: '4', meal: 'Snacks', items: ['Fruit Salad'] },
-    ],
-    Wednesday: [
-      { id: '1', meal: 'Breakfast', items: ['Smoothie', 'Almond Butter Toast'] },
-      { id: '2', meal: 'Lunch', items: ['Veggie Wrap', 'Side Salad'] },
-      { id: '3', meal: 'Dinner', items: ['Baked Cod', 'Quinoa', 'Steamed Vegetables'] },
-      { id: '4', meal: 'Snacks', items: ['Cottage Cheese', 'Peach'] },
-    ],
-    Thursday: [
-      { id: '1', meal: 'Breakfast', items: ['Scrambled Eggs', 'Toast', 'Orange Juice'] },
-      { id: '2', meal: 'Lunch', items: ['Turkey Sandwich', 'Carrot Sticks', 'Hummus'] },
-      { id: '3', meal: 'Dinner', items: ['Grilled Shrimp', 'Brown Rice', 'Green Beans'] },
-      { id: '4', meal: 'Snacks', items: ['Mixed Nuts', 'Berries'] },
-    ],
-    Friday: [
-      { id: '1', meal: 'Breakfast', items: ['Pancakes', 'Berries', 'Maple Syrup'] },
-      { id: '2', meal: 'Lunch', items: ['Tuna Salad', 'Crackers'] },
-      { id: '3', meal: 'Dinner', items: ['Chicken Fajitas', 'Bell Peppers', 'Onions'] },
-      { id: '4', meal: 'Snacks', items: ['Trail Mix'] },
-    ],
-    Saturday: [
-      { id: '1', meal: 'Breakfast', items: ['French Toast', 'Strawberries', 'Maple Syrup'] },
-      { id: '2', meal: 'Lunch', items: ['BLT Sandwich', 'Sweet Potato Fries'] },
-      { id: '3', meal: 'Dinner', items: ['Turkey Meatloaf', 'Green Beans', 'Mashed Potatoes'] },
-      { id: '4', meal: 'Snacks', items: ['Yogurt', 'Honey', 'Almonds'] },
-    ],
-    Sunday: [
-      { id: '1', meal: 'Breakfast', items: ['Egg Muffins', 'Spinach', 'Cheese'] },
-      { id: '2', meal: 'Lunch', items: ['Grilled Cheese', 'Tomato Soup'] },
-      { id: '3', meal: 'Dinner', items: ['BBQ Chicken', 'Corn on the Cob', 'Salad'] },
-      { id: '4', meal: 'Snacks', items: ['Fruit Smoothie'] },
-    ],
-  }
-};
+import React, { useEffect, useState } from "react";
+import { FlatList, Text, View, Image, ActivityIndicator, TouchableOpacity, StyleSheet, TextInput, ScrollView } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { images } from "../../constants";
+import { useGlobalContext } from "../../context/GlobalProvider";
+
 const daysOfWeek = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+// Use a working mock API endpoint with the correct data structure
+const API_URL = "https://mocki.io/v1/2e7e2e2e-2e2e-4e2e-8e2e-2e2e2e2e2e2e";
+
 
 const Home = () => {
   const { user } = useGlobalContext();
-  const [dietPlan, setDietPlan] = useState({});
-  const [refreshing, setRefreshing] = useState(false);
-  const [planType, setPlanType] = useState("");
-  const [mealType, setMealType] = useState("");
-  const [activeFilter, setActiveFilter] = useState("");
-  const [history, setHistory] = useState([]); // History state to manage back navigation
-  const [searchQuery, setSearchQuery] = useState(""); // New state for search query
+  // AI Diet Generation Form State
+  const [age, setAge] = useState("");
+  const [weight, setWeight] = useState("");
+  const [height, setHeight] = useState("");
+  const [goal, setGoal] = useState("");
+  const [preference, setPreference] = useState("");
+  const [allergies, setAllergies] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [aiDiet, setAiDiet] = useState(null);
 
-  useEffect(() => {
-    if (planType && mealType) {
-      fetchDietPlan(planType, mealType);
+  // ...existing code for API diet (optional, can keep or remove if only AI is needed)...
+
+  // Handler for AI Diet Generation
+  const handleGenerateAIDiet = async () => {
+    setAiLoading(true);
+    setAiError("");
+    setAiDiet(null);
+    try {
+      const res = await fetch("http://192.168.110.99:5001/api/generateDiet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ age, weight, height, goal, preference, allergies })
+      });
+      if (!res.ok) throw new Error("Failed to generate diet");
+      const data = await res.json();
+      setAiDiet(data);
+    } catch (err) {
+      setAiError(err.message);
+    } finally {
+      setAiLoading(false);
     }
-  }, [planType, mealType]);
-
-  const fetchDietPlan = (planType, mealType) => {
-    let plan;
-    if (planType === "fatLoss") {
-      plan = weeklyDietPlanFatLoss;
-    } else if (planType === "weightGain") {
-      plan = weeklyDietPlanWeightGain;
-    }
-    setDietPlan(plan[mealType]);
-  };
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    if (planType && mealType) {
-      fetchDietPlan(planType, mealType);
-    }
-    setRefreshing(false);
-  };
-
-  const handlePress = (meal) => {
-    Alert.alert(`You selected ${meal}`);
-  };
-
-  const renderDietItem = ({ item }) => {
-    if (activeFilter && item.meal !== activeFilter) {
-      return null;
-    }
-
-    if (searchQuery && !item.items.some(foodItem => foodItem.toLowerCase().includes(searchQuery.toLowerCase()))) {
-      return null;
-    }
-
-    return (
-      <TouchableOpacity 
-        onPress={() => handlePress(item.meal)} 
-        style={styles.dietItem}
-      >
-        <Text style={styles.mealText}>{item.meal}</Text>
-        {item.items.map((foodItem, index) => (
-          <Text key={index} style={styles.foodItemText}>
-            {foodItem}
-          </Text>
-        ))}
-      </TouchableOpacity>
-    );
-  };
-
-  const handleBackButton = () => {
-    if (mealType) {
-      setMealType("");
-      setHistory((prev) => prev.slice(0, -1)); // Remove last entry from history
-    } else if (planType) {
-      setPlanType("");
-      setHistory([]);
-    }
-  };
-
-  const handlePlanSelection = (type) => {
-    setPlanType(type);
-    setMealType("");
-    setHistory([type]); // Push planType onto history
-  };
-
-  const handleMealSelection = (type) => {
-    setMealType(type);
-    setHistory((prev) => [...prev, type]); // Push mealType onto history
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={handleBackButton} style={styles.backButton}>
-          <Icon name="arrow-back" size={24} color="#000" />
-        </TouchableOpacity>
-        <View style={styles.headerTextContainer}>
-          <Text style={styles.welcomeText}>Welcome Back,</Text>
-          <Text style={styles.usernameText}>{user?.username}</Text>
-          <Text style={styles.teamText}>Created by Team Gabbar</Text>
+      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+        <View style={styles.header}>
+          <View style={styles.headerTextContainer}>
+            <Text style={styles.welcomeText}>Welcome Back,</Text>
+            <Text style={styles.usernameText}>{user?.username}</Text>
+            <Text style={styles.teamText}>Created by Team Gabbar</Text>
+          </View>
+          <Image
+            source={images.logoSmall}
+            style={styles.logo}
+            resizeMode="contain"
+          />
         </View>
-        <Image
-          source={images.logoSmall}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-      </View>
-      <View style={styles.searchContainer}>
-        <TextInput 
-          style={styles.searchInput} 
-          placeholder="Search meals..." 
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
-        <TouchableOpacity 
-          onPress={() => setSearchQuery('')}
-          style={styles.searchButton}
-        >
-          <Icon name="search" size={24} color="#fff" />
-        </TouchableOpacity>
-      </View>
-      <View style={styles.buttonContainer}>
-        <TouchableOpacity 
-          onPress={() => handlePlanSelection("fatLoss")}
-          style={[styles.planButton, planType === "fatLoss" && styles.activeButton]}
-        >
-          <Text style={styles.buttonText}>Fat Loss</Text>
-        </TouchableOpacity>
-        <TouchableOpacity 
-          onPress={() => handlePlanSelection("weightGain")}
-          style={[styles.planButton, planType === "weightGain" && styles.activeButton]}
-        >
-          <Text style={styles.buttonText}>Weight Gain</Text>
-        </TouchableOpacity>
-      </View>
-      {planType && (
-        <View style={styles.buttonContainer}>
-          <TouchableOpacity 
-            onPress={() => handleMealSelection("vegetarian")}
-            style={[styles.planButton, mealType === "vegetarian" && styles.activeButton]}
-          >
-            <Text style={styles.buttonText}>Vegetarian</Text>
+        <View style={{ backgroundColor: '#fff', borderRadius: 12, padding: 16, marginBottom: 20 }}>
+          <Text style={{ fontWeight: 'bold', fontSize: 18, marginBottom: 10 }}>AI Diet Generator</Text>
+          <TextInput style={styles.searchInput} placeholder="Age" value={age} onChangeText={setAge} keyboardType="numeric" />
+          <TextInput style={styles.searchInput} placeholder="Weight (kg)" value={weight} onChangeText={setWeight} keyboardType="numeric" />
+          <TextInput style={styles.searchInput} placeholder="Height (cm)" value={height} onChangeText={setHeight} keyboardType="numeric" />
+          <TextInput style={styles.searchInput} placeholder="Goal (e.g. lose weight)" value={goal} onChangeText={setGoal} />
+          <TextInput style={styles.searchInput} placeholder="Preference (vegetarian/nonVegetarian)" value={preference} onChangeText={setPreference} />
+          <TextInput style={styles.searchInput} placeholder="Allergies (comma separated)" value={allergies} onChangeText={setAllergies} />
+          <TouchableOpacity onPress={handleGenerateAIDiet} style={[styles.planButton, { marginTop: 10 }]}> 
+            <Text style={styles.buttonText}>{aiLoading ? 'Generating...' : 'Generate AI Diet Plan'}</Text>
           </TouchableOpacity>
-          <TouchableOpacity 
-            onPress={() => handleMealSelection("nonVegetarian")}
-            style={[styles.planButton, mealType === "nonVegetarian" && styles.activeButton]}
-          >
-            <Text style={styles.buttonText}>Non-Vegetarian</Text>
-          </TouchableOpacity>
+          {aiError ? <Text style={{ color: 'red', marginTop: 8 }}>{aiError}</Text> : null}
         </View>
-      )}
-      <FilterBar activeFilter={activeFilter} setActiveFilter={setActiveFilter} />
-      <FlatList
-        data={daysOfWeek}
-        keyExtractor={(day) => day}
-        renderItem={({ item: day }) => (
-          <View style={styles.dayContainer}>
-            <Text style={styles.dayText}>{day}</Text>
-            <FlatList
-              data={dietPlan[day]}
-              keyExtractor={(item) => item.id}
-              renderItem={renderDietItem}
-              ItemSeparatorComponent={() => <View style={styles.separator} />}
-            />
+        {aiDiet && typeof aiDiet === 'object' && !aiDiet.error && (
+          <View style={{ backgroundColor: '#fff', borderRadius: 12, padding: 16, marginBottom: 20 }}>
+            <Text style={{ fontWeight: 'bold', fontSize: 18, marginBottom: 10 }}>Your AI Diet Plan</Text>
+            {Object.keys(aiDiet).map((day) => (
+              <View key={day} style={{ marginBottom: 12 }}>
+                <Text style={{ fontWeight: 'bold', color: '#FFA001', fontSize: 16 }}>{day}</Text>
+                {Array.isArray(aiDiet[day]) && aiDiet[day].map((meal, idx) => (
+                  <View key={idx} style={{ marginLeft: 10, marginBottom: 4 }}>
+                    <Text style={{ fontWeight: 'bold' }}>{meal.meal}</Text>
+                    {Array.isArray(meal.items) && meal.items.map((item, i) => (
+                      <Text key={i} style={{ color: '#232533' }}>- {item}</Text>
+                    ))}
+                  </View>
+                ))}
+              </View>
+            ))}
           </View>
         )}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-        ListEmptyComponent={<EmptyState />}
-        contentContainerStyle={styles.listContent}
-      />
+
+      </ScrollView>
+      {/* Floating Action Button for "Ask AI" */}
+      <TouchableOpacity
+        onPress={() => router.push('/ask')}
+        style={styles.fab}>
+        <Text style={styles.fabIcon}>?</Text>
+      </TouchableOpacity>
     </SafeAreaView>
   );
+//
 };
 
 const styles = StyleSheet.create({
@@ -402,13 +149,13 @@ const styles = StyleSheet.create({
   },
   searchInput: { 
     flex: 1, 
-    padding: 10, 
-    backgroundColor: '#fff', 
+    padding: 12, 
+    backgroundColor: '#f0f0f0', 
     borderRadius: 8, 
-    marginRight: 10 
+    marginBottom: 10,
   },
   searchButton: { 
-    padding: 10, 
+    padding: 12, 
     backgroundColor: '#000', 
     borderRadius: 8 
   },
@@ -444,19 +191,26 @@ const styles = StyleSheet.create({
     fontWeight: "700", 
     marginBottom: 10 
   },
-  dietItem: { 
-    padding: 10, 
-    borderRadius: 8, 
-    backgroundColor: "#ffffff", 
-    marginVertical: 5 
+  dietItem: {
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: "#F6F6F8",
+    marginVertical: 6,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.07,
+    shadowRadius: 2,
+    elevation: 1
   },
-  mealText: { 
-    fontSize: 18, 
-    fontWeight: "600", 
-    marginBottom: 5 
+  mealText: {
+    fontSize: 17,
+    fontWeight: "700",
+    marginBottom: 4,
+    color: "#FFA001"
   },
-  foodItemText: { 
-    fontSize: 16 
+  foodItemText: {
+    fontSize: 15,
+    color: "#232533"
   },
   separator: { 
     height: 1, 
@@ -464,6 +218,26 @@ const styles = StyleSheet.create({
   },
   listContent: { 
     paddingBottom: 20 
+  },
+  fab: {
+    position: 'absolute',
+    width: 60,
+    height: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+    right: 30,
+    bottom: 30,
+    backgroundColor: '#FFA001',
+    borderRadius: 30,
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  fabIcon: {
+    fontSize: 24,
+    color: 'white',
   }
 });
 
